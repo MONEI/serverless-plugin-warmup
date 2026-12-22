@@ -154,7 +154,7 @@ function getConfigsByWarmer({ service, classes }, stage) {
 	const getWarmerDefaultOpts = (warmerName) => ({
 		folderName: path.join('.warmup', warmerName),
 		cleanFolder: true,
-		memorySize: 128,
+		memorySize: 512,
 		name: `${service.service}-${stage}-warmup-plugin-${warmerName}`,
 		events: [{ schedule: 'rate(5 minutes)' }],
 		package: {

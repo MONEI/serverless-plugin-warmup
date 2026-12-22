@@ -5,12 +5,13 @@ class GeneratedFunctionTester {
 	constructor(func) {
 		this.func = func;
 		const lambdaInstances = (this.lambdaInstances = []);
+		const send = (this.send = jest.fn().mockReturnValue(Promise.resolve()));
 		const aws = (this.aws = {
 			config: {},
 			LambdaClient: class LambdaClient {
 				constructor(config) {
 					aws.config = config;
-					this.send = jest.fn().mockReturnValue(Promise.resolve());
+					this.send = send;
 					lambdaInstances.push(this.send);
 				}
 			},
@@ -43,13 +44,13 @@ class GeneratedFunctionTester {
       ${this.func
 				.replaceAll(/import (\{.*\}) from ('.*');/g, 'const $1 = require($2);')
 				.replace('export const warmUp', 'module.exports.warmUp')}
-      module.exports.warmUp();
+      return module.exports.warmUp();
     `,
 		);
 	}
 
 	executeWarmupFunction(args = {}) {
-		this.generatedWarmupFunction()(
+		return this.generatedWarmupFunction()(
 			{
 				'@aws-sdk/client-lambda': this.aws,
 			},

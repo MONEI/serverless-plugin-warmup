@@ -256,7 +256,10 @@ class WarmUp {
 				Payload: warmerConfig.payload,
 			};
 
-			await this.invokeLambda(params);
+			const response = await this.invokeLambda(params);
+			if (response?.FunctionError) {
+				throw new this.serverless.classes.Error(Buffer.from(response.Payload ?? '').toString());
+			}
 			this.log.notice(`WarmUp: Warmer "${warmerName}" successfully prewarmed your functions.`);
 		} catch (err) {
 			this.log.error(
