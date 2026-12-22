@@ -66,7 +66,7 @@ The options are the same for all the warmers:
 * **role** Role to apply to the warmer lambda (defaults to a custom role with minimal [permissions](#permissions))
 * **tags** Tag to apply to the generated warmer lambda (defaults to the serverless default tags)
 * **vpc** The VPC and subnets in which to deploy. Can be any [Serverless VPC configuration](https://serverless.com/framework/docs/providers/aws/guide/functions#vpc-configuration) or be set to `false` in order to deploy the warmup function outside of a VPC (defaults to the vpc in the provider)
-* **memorySize** The memory to be assigned to the warmer lambda (defaults to `128`)
+* **memorySize** The memory to be assigned to the warmer lambda (defaults to `512`). With less memory the warmer gets less CPU, and many calls at once can time out
 * **events** The event that triggers the warmer lambda. Can be any [Serverless event](https://serverless.com/framework/docs/providers/aws/events/) (defaults to `- schedule: rate(5 minutes)`)
 * **architecture**  The [instruction set to use for the lambda](https://www.serverless.com/framework/docs/providers/aws/guide/functions#instruction-set-architecture) (defaults to `x86_64`)
 * **package** The package configuration. Can be any [Serverless package configuration](https://serverless.com/framework/docs/providers/aws/guide/packaging#package-configuration) (defaults to `{ individually: true, patterns: ['!**', '.warmup/${warmerName}/**'] }`)
@@ -189,7 +189,11 @@ If you set up at the provider level or the warmer confir level that the wamer fu
 * If the subnet is private, a [Network Address Translation (NAT) gateway](http://docs.aws.amazon.com/lambda/latest/dg/vpc.html) is needed so the warmers can connect to the AWS API.
 * In either case, the security group and the network ACLs need to allow access from the warmer to the AWS API.
 
-Since the AWS SDK doesn't provide any timeout by default, this plugin uses a default connection timeout of 1 second. This is to avoid the issue of a lambda constantly timing out and consuming all its allowed duration simply because it can't connect to the AWS API.
+Since the AWS SDK doesn't provide any timeout by default, this plugin uses a default connection timeout of 3 seconds. This is to avoid the issue of a lambda constantly timing out and consuming all its allowed duration simply because it can't connect to the AWS API.
+
+### Failed runs
+
+If the warmer cannot invoke one or more functions, it tries all the others and then ends with an error. The run counts in the `Errors` metric of the warmer lambda, so you can set an alarm on it. AWS Lambda does not retry a failed run. The next scheduled run calls the functions again.
 
 ### Permissions
 
@@ -574,7 +578,7 @@ If no role is provided in the `custom.warmup` config, a default role with minima
 
 If tracing is enabled at the provider level or at the warmer config level, the X-Ray client is automatically installed and X-Ray tracing is enabled.
 
-#### Add a 1 second connect timeout to the AWS SDK
+#### Add a connect timeout to the AWS SDK
 
 See the "Networking" section for more details.
 

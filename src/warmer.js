@@ -117,7 +117,13 @@ import { LambdaClient, InvokeCommand } from '@aws-sdk/client-lambda';
 const uninstrumentedLambdaClient = new LambdaClient({
   apiVersion: '2015-03-31',
   region: '${region}',
-  requestHandler: { connectionTimeout: 1000 },
+  requestHandler: {
+    // 3 attempts must fit in the default 10 second timeout of the warmer.
+    connectionTimeout: 3000,
+    // The SDK default is 50 sockets, and the wait for a free socket counts as connection time.
+    // AWS can close idle sockets between two runs, and many dead ones use up the SDK retry budget.
+    httpsAgent: { keepAlive: false, maxSockets: Infinity },
+  },
 });
 
 ${
@@ -184,7 +190,11 @@ export const warmUp = async (event, context) => {
     }
   }));
 
-  logVerbose(\`Warm Up Finished with \${invokes.filter(r => !r).length} invoke errors\`);
+  const errorCount = invokes.filter(r => !r).length;
+  logVerbose(\`Warm Up Finished with \${errorCount} invoke errors\`);
+  if (errorCount > 0) {
+    throw new Error(\`Warm up failed for \${errorCount} of \${functions.length} functions\`);
+  }
 }`;
 
 	/** Write warm up file */
@@ -215,6 +225,8 @@ function addWarmUpFunctionToService(service, warmerName, warmerConfig) {
 			: 'nodejs24.x',
 		package: warmerConfig.package,
 		timeout: warmerConfig.timeout,
+		// The next scheduled run repeats the calls. A retry would only add load on a permanent error.
+		maximumRetryAttempts: 0,
 		...(Object.keys(warmerConfig.environment).length
 			? { environment: warmerConfig.environment }
 			: {}),

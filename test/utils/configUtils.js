@@ -81,7 +81,8 @@ function getExpectedFunctionConfig(options = {}) {
 		description: `Serverless WarmUp Plugin (warmer "${warmerName}")`,
 		events: [{ schedule: 'rate(5 minutes)' }],
 		handler: `.warmup/${warmerName}/index.warmUp`,
-		memorySize: 128,
+		memorySize: 512,
+		maximumRetryAttempts: 0,
 		name: `warmup-test-dev-warmup-plugin-${warmerName}`,
 		runtime: 'nodejs24.x',
 		package: {

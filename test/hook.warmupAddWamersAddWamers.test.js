@@ -1944,6 +1944,51 @@ describe('Serverless warmup plugin warmup:warmers:addWarmers:addWarmers hook', (
 		expect(fakeConsole.log).not.toHaveBeenCalled();
 	});
 
+	it('Should invoke every function and then fail the run if one invocation fails', async () => {
+		const serverless = getServerlessConfig({
+			service: {
+				custom: { warmup: { default: { enabled: true } } },
+				functions: { someFunc1: { name: 'someFunc1' }, someFunc2: { name: 'someFunc2' } },
+			},
+		});
+		const plugin = new WarmUp(serverless, {}, getPluginUtils());
+
+		await plugin.hooks['before:warmup:addWarmers:addWarmers']();
+		await plugin.hooks['warmup:addWarmers:addWarmers']();
+
+		const functionTester = new GeneratedFunctionTester(fs.writeFile.mock.calls[0][1]);
+		functionTester.send.mockRejectedValueOnce(new Error('TimeoutError'));
+
+		await expect(functionTester.executeWarmupFunction()).rejects.toThrow(
+			'Warm up failed for 1 of 2 functions',
+		);
+		expect(functionTester.send).toHaveBeenCalledTimes(2);
+	});
+
+	// With the SDK default of 50 sockets, calls that wait for a free socket hit the connection
+	// timeout. With keep-alive, a run can start on sockets that AWS closed since the previous one.
+	// https://trello.com/c/roK0NS0A
+	it('Should open a new socket for every call', async () => {
+		const serverless = getServerlessConfig({
+			service: {
+				custom: { warmup: { default: { enabled: true } } },
+				functions: { someFunc1: { name: 'someFunc1' } },
+			},
+		});
+		const plugin = new WarmUp(serverless, {}, getPluginUtils());
+
+		await plugin.hooks['before:warmup:addWarmers:addWarmers']();
+		await plugin.hooks['warmup:addWarmers:addWarmers']();
+
+		const functionTester = new GeneratedFunctionTester(fs.writeFile.mock.calls[0][1]);
+		await functionTester.executeWarmupFunction();
+
+		expect(functionTester.aws.config.requestHandler.httpsAgent).toEqual({
+			keepAlive: false,
+			maxSockets: Infinity,
+		});
+	});
+
 	it('Should use the logRetentionInDays from options if present', async () => {
 		const serverless = getServerlessConfig({
 			service: {

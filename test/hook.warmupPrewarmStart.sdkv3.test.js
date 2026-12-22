@@ -59,6 +59,29 @@ describe('Serverless warmup plugin warmup:prewarm:start hook on osls 4', () => {
 		});
 	});
 
+	it('Should report an error and no success when the warmer run fails', async () => {
+		send.mockResolvedValueOnce({
+			StatusCode: 200,
+			FunctionError: 'Unhandled',
+			Payload: Buffer.from('{"errorMessage":"Warm up failed for 1 of 2 functions"}'),
+		});
+		const serverless = getOsls4Serverless(
+			{ warmup: { default: { enabled: true, prewarm: true } } },
+			{ request: jest.fn(), getAwsSdkV3Config: () => Promise.resolve({}) },
+		);
+		const log = { error: jest.fn(), notice: jest.fn() };
+		const plugin = new WarmUp(serverless, {}, getPluginUtils({ log }));
+
+		await plugin.hooks['before:warmup:prewarm:start']();
+		await plugin.hooks['warmup:prewarm:start']();
+
+		expect(log.error).toHaveBeenCalledWith(
+			'WarmUp: Error while prewarming your functions using warmer "default".',
+			expect.objectContaining({ message: expect.stringContaining('failed for 1 of 2 functions') }),
+		);
+		expect(log.notice).not.toHaveBeenCalledWith(expect.stringContaining('successfully prewarmed'));
+	});
+
 	it('Should build the Lambda client once and reuse it across warmers', async () => {
 		const getAwsSdkV3Config = jest.fn(() => Promise.resolve({ region: 'eu-west-1' }));
 		const serverless = getOsls4Serverless(
