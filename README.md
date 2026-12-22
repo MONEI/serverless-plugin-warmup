@@ -193,7 +193,7 @@ Since the AWS SDK doesn't provide any timeout by default, this plugin uses a def
 
 ### Failed runs
 
-If the warmer cannot invoke one or more functions, it tries all the others and then ends with an error. The run counts in the `Errors` metric of the warmer lambda, so you can set an alarm on it. AWS Lambda runs a failed scheduled invocation again, up to 2 times by default.
+If the warmer cannot invoke one or more functions, it tries all the others and then ends with an error. The run counts in the `Errors` metric of the warmer lambda, so you can set an alarm on it. AWS Lambda does not retry a failed run. The next scheduled run calls the functions again.
 
 ### Permissions
 

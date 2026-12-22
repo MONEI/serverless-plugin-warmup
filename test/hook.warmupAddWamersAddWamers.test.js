@@ -1966,8 +1966,9 @@ describe('Serverless warmup plugin warmup:warmers:addWarmers:addWarmers hook', (
 	});
 
 	// With the SDK default of 50 sockets, calls that wait for a free socket hit the connection
-	// timeout: https://trello.com/c/roK0NS0A
-	it('Should not limit the sockets of the Lambda client', async () => {
+	// timeout. With keep-alive, a run can start on sockets that AWS closed since the previous one.
+	// https://trello.com/c/roK0NS0A
+	it('Should open a new socket for every call', async () => {
 		const serverless = getServerlessConfig({
 			service: {
 				custom: { warmup: { default: { enabled: true } } },
@@ -1982,7 +1983,10 @@ describe('Serverless warmup plugin warmup:warmers:addWarmers:addWarmers hook', (
 		const functionTester = new GeneratedFunctionTester(fs.writeFile.mock.calls[0][1]);
 		await functionTester.executeWarmupFunction();
 
-		expect(functionTester.aws.config.requestHandler.httpsAgent.maxSockets).toBe(Infinity);
+		expect(functionTester.aws.config.requestHandler.httpsAgent).toEqual({
+			keepAlive: false,
+			maxSockets: Infinity,
+		});
 	});
 
 	it('Should use the logRetentionInDays from options if present', async () => {
