@@ -90,6 +90,16 @@ function addWarmUpFunctionRoleToResources(service, stage, warmerName, warmerConf
 								],
 								Resource: '*',
 							},
+							// The framework applies the provider setting even if the warmer sets tracing to false.
+							...(warmerConfig.tracing || service.provider.tracing?.lambda
+								? [
+										{
+											Effect: 'Allow',
+											Action: ['xray:PutTraceSegments', 'xray:PutTelemetryRecords'],
+											Resource: '*',
+										},
+									]
+								: []),
 						],
 					},
 				},
@@ -128,7 +138,7 @@ const uninstrumentedLambdaClient = new LambdaClient({
 
 ${
 	tracing
-		? `import * as AWSXRay from 'aws-xray-sdk';
+		? `import AWSXRay from 'aws-xray-sdk-core';
 const lambdaClient = AWSXRay.captureAWSv3Client(uninstrumentedLambdaClient);`
 		: 'const lambdaClient = uninstrumentedLambdaClient;'
 }

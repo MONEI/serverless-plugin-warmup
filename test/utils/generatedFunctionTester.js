@@ -42,7 +42,7 @@ class GeneratedFunctionTester {
       };
       const module = { exports: {} };
       ${this.func
-				.replaceAll(/import (\{.*\}) from ('.*');/g, 'const $1 = require($2);')
+				.replaceAll(/import (\{.*\}|\w+) from ('.*');/g, 'const $1 = require($2);')
 				.replace('export const warmUp', 'module.exports.warmUp')}
       return module.exports.warmUp();
     `,
@@ -53,6 +53,7 @@ class GeneratedFunctionTester {
 		return this.generatedWarmupFunction()(
 			{
 				'@aws-sdk/client-lambda': this.aws,
+				...args.dependencies,
 			},
 			args.process || { env: {} },
 			args.console || { log: () => {}, error: () => {} },
