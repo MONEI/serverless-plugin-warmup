@@ -1876,6 +1876,27 @@ describe('Serverless warmup plugin warmup:warmers:addWarmers:addWarmers hook', (
 		);
 	});
 
+	it('Should invoke through the client of the installed X-Ray package when tracing is on', async () => {
+		const serverless = getServerlessConfig({
+			service: {
+				custom: { warmup: { default: { enabled: true, tracing: true } } },
+				functions: { someFunc1: { name: 'someFunc1' } },
+			},
+		});
+		const plugin = new WarmUp(serverless, {}, getPluginUtils());
+
+		await plugin.hooks['before:warmup:addWarmers:addWarmers']();
+		await plugin.hooks['warmup:addWarmers:addWarmers']();
+
+		const functionTester = new GeneratedFunctionTester(fs.writeFile.mock.calls[0][1]);
+		const tracedSend = jest.fn(() => Promise.resolve());
+		await functionTester.executeWarmupFunction({
+			dependencies: { 'aws-xray-sdk-core': { captureAWSv3Client: () => ({ send: tracedSend }) } },
+		});
+
+		expect(tracedSend).toHaveBeenCalledTimes(1);
+	});
+
 	it('Should overide provider tracing setting if set up at the warmer config', async () => {
 		const serverless = getServerlessConfig({
 			service: {

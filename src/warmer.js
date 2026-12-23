@@ -128,7 +128,7 @@ const uninstrumentedLambdaClient = new LambdaClient({
 
 ${
 	tracing
-		? `import * as AWSXRay from 'aws-xray-sdk';
+		? `import AWSXRay from 'aws-xray-sdk-core';
 const lambdaClient = AWSXRay.captureAWSv3Client(uninstrumentedLambdaClient);`
 		: 'const lambdaClient = uninstrumentedLambdaClient;'
 }
