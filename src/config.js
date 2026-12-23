@@ -166,6 +166,7 @@ function getConfigsByWarmer({ service, classes }, stage) {
 			obj[k] = undefined;
 			return obj;
 		}, {}),
+		tracing: service.provider.tracing?.lambda,
 		verbose: true,
 		prewarm: false,
 	});

@@ -203,6 +203,7 @@ If no role is provided at the `custom.warmup` level, each warmer function gets a
 * Create its log stream and write logs to it
 * Invoke the functions that it should warm (and only those)
 * Create and attach elastic network interfaces (ENIs) which is necessary if deploying to a VPC
+* Send traces to X-Ray, only if tracing is enabled
 
 The default role for each warmer looks like:
 
